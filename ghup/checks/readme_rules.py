@@ -1,5 +1,4 @@
 """README layout: title, bold summary, section order, warning box last, no links to local docs/, no amateur status words."""
-import os
 import re
 
 NAME = "readme_rules"

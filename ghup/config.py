@@ -152,10 +152,10 @@ def load(path=None):
     return Config(**data).validate()
 
 
-def save(cfg, path=None):
+def save(cfg):
     cfg.validate()
     ensure_dirs()
-    write_private(path or config_file(), cfg.to_toml())
+    write_private(config_file(), cfg.to_toml())
 
 
 def is_inside(path, folder):
