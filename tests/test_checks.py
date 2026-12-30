@@ -102,6 +102,36 @@ class PersonalInfo(Base):
         self.write("fw.txt", "allow 192.168.0.0/16\n")
         self.assertEqual(self.fails("personal_info"), [])
 
+    def context(self, **kw):
+        ctx = checks.Context(self.project, needles=NEEDLES, **kw)
+        mod = next(m for m in checks.discover() if m.NAME == "personal_info")
+        return mod.run(ctx)
+
+    def test_public_ip_and_other_email_ask_once(self):
+        ip, mail = ".".join(["45", "33", "32", "156"]), "bob@" + "somewhere.dev"
+        self.write("a.txt", ("%s\n%s\n" % (ip, mail)) * 3)
+        found = self.context(ips=[])
+        self.assertEqual([f.level for f in found], ["confirm", "confirm"])
+        self.assertNotIn(ip, found[0].message)  # masked
+        self.assertNotIn(mail, found[1].message)
+
+    def test_known_ips_versions_and_units_allowed(self):
+        self.write("a.txt", "1.1.1.1 9.9.9.9 192.0.2.7 0.0.0.0 1.4.341.0 1.2.3.4.5 git@github.com a@1.service\n")
+        self.assertEqual(self.context(ips=[]), [])
+
+    def test_encrypted_mode(self):
+        self.write("a.txt", "lan %s\n" % ".".join(["192", "168", "1", "50"]))
+        self.assertEqual(self.context(ips=[], encrypted=True), [])
+        self.write("a.txt", "dns 1.1.1.1 then %s\n" % ".".join(["45", "33", "32", "156"]))
+        self.assertEqual([f.level for f in self.context(ips=[], encrypted=True)], ["fail"])
+
+    def test_own_ip_fails_and_is_masked(self):
+        ip = ".".join(["100", "64", "9", "21"])
+        self.write("a.txt", "host %s\nother %s3\n" % (ip, ip))
+        found = self.context(ips=[ip])
+        self.assertEqual([(f.level, f.where) for f in found], [("fail", "a.txt:1")])
+        self.assertNotIn(ip, found[0].line)
+
     def test_deleted_file_still_in_history(self):
         git(self.project, "init", "-q")
         self.write("old.txt", "user alice\n")

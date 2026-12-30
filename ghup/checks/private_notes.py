@@ -35,7 +35,7 @@ def config_notes(cfg):
 
 def run(ctx):
     found = []
-    notes = NOTES + config_notes(ctx.config)
+    notes = NOTES + config_notes(ctx.config) + ctx.extra_notes
     for where, kind, line in ctx.texts():
         if kind == "name":
             if PRIVATE_FILE.search(line):
